@@ -1,0 +1,513 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>סימולטור חישוב פנסיה - מנורה מבטחים</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Assistant:wght@300;400;600;700&display=swap" rel="stylesheet">
+    
+    <style>
+        :root {
+            --primary-color: #2b5c8f;
+            --secondary-color: #4a7bb0;
+            --bg-color: #f4f7f6;
+            --card-bg: #ffffff;
+            --text-color: #333333;
+            --border-color: #e2e8f0;
+            --accent-color: #e28743;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Assistant', sans-serif;
+        }
+
+        body {
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            padding: 20px;
+            line-height: 1.6;
+        }
+
+        .container {
+            max-width: 1100px;
+            margin: 0 auto;
+        }
+
+        header {
+            text-align: center;
+            margin-bottom: 30px;
+        }
+
+        header h1 {
+            color: var(--primary-color);
+            font-size: 2.5rem;
+            font-weight: 700;
+        }
+
+        .status-message {
+            text-align: center;
+            padding: 10px;
+            margin-bottom: 20px;
+            border-radius: 6px;
+            font-weight: 600;
+        }
+        .status-success { background-color: #c6f6d5; color: #22543d; }
+
+        .card {
+            background: var(--card-bg);
+            border-radius: 12px;
+            padding: 24px;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.05);
+            margin-bottom: 24px;
+            border: 1px solid var(--border-color);
+        }
+
+        .card h2 {
+            color: var(--primary-color);
+            margin-bottom: 20px;
+            font-size: 1.3rem;
+            border-bottom: 2px solid var(--border-color);
+            padding-bottom: 8px;
+        }
+
+        /* גריד שדות הזנה מותאם למובייל */
+        .input-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+            gap: 20px;
+        }
+
+        .input-group {
+            display: flex;
+            flex-direction: column;
+        }
+
+        .input-group label {
+            margin-bottom: 8px;
+            font-weight: 600;
+            font-size: 0.95rem;
+        }
+
+        .input-group input, .input-group select {
+            padding: 10px;
+            border: 1px solid var(--border-color);
+            border-radius: 6px;
+            font-size: 1rem;
+            outline: none;
+            transition: border-color 0.2s;
+        }
+
+        .input-group input:focus, .input-group select:focus {
+            border-color: var(--secondary-color);
+        }
+
+        .note-text {
+            grid-column: 1 / -1;
+            font-size: 0.85rem;
+            color: #666;
+            margin-top: -10px;
+        }
+
+        button.btn-calc {
+            grid-column: 1 / -1;
+            background-color: var(--primary-color);
+            color: white;
+            border: none;
+            padding: 14px;
+            font-size: 1.1rem;
+            font-weight: 600;
+            border-radius: 6px;
+            cursor: pointer;
+            transition: background-color 0.2s;
+            margin-top: 10px;
+        }
+
+        button.btn-calc:hover {
+            background-color: var(--secondary-color);
+        }
+
+        button.btn-calc:disabled {
+            background-color: #cbd5e0;
+            cursor: not-allowed;
+        }
+
+        .toggle-container {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            margin-bottom: 20px;
+            gap: 12px;
+        }
+
+        .toggle-btn {
+            background-color: #edf2f7;
+            border: 1px solid var(--border-color);
+            padding: 8px 16px;
+            border-radius: 20px;
+            cursor: pointer;
+            font-weight: 600;
+            transition: all 0.2s;
+        }
+
+        .toggle-btn.active {
+            background-color: var(--primary-color);
+            color: white;
+            border-color: var(--primary-color);
+        }
+
+        .chart-container {
+            position: relative;
+            height: 450px;
+            width: 100%;
+        }
+
+        .table-responsive {
+            overflow-x: auto;
+            max-height: 500px;
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            text-align: right;
+        }
+
+        th, td {
+            padding: 10px 15px;
+            border-bottom: 1px solid var(--border-color);
+            font-size: 0.95rem;
+        }
+
+        th {
+            background-color: #f8fafc;
+            color: var(--primary-color);
+            font-weight: 700;
+            position: sticky;
+            top: 0;
+            z-index: 10;
+        }
+
+        tr:nth-child(even) {
+            background-color: #fcfdfd;
+        }
+
+        tr:hover {
+            background-color: #f1f5f9;
+        }
+
+        @media (max-width: 480px) {
+            body { padding: 10px; }
+            .card { padding: 16px; }
+            header h1 { font-size: 1.8rem; }
+            .input-grid { grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); }
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <header>
+        <h1>סימולטור חישוב פנסיה</h1>
+    </header>
+
+    <div id="statusMessage" class="status-message status-success">
+        המערכת מוכנה לחישוב ומחוברת ל-Google Apps Script של מנורה מבטחים.
+    </div>
+
+    <div class="card">
+        <h2>נתוני הזנה לסימולציה</h2>
+        <div class="input-grid">
+            <div class="input-group">
+                <label for="gender">מין הפורש</label>
+                <select id="gender">
+                    <option value="זכר">זכר</option>
+                    <option value="נקבה">נקבה</option>
+                </select>
+            </div>
+
+            <div class="input-group">
+                <label for="birthYear">שנת לידה</label>
+                <input type="number" id="birthYear" value="1977" min="1945" max="2005">
+            </div>
+
+            <div class="input-group">
+                <label for="currentAge">גיל נוכחי (בשנים)</label>
+                <input type="number" id="currentAge" value="49" min="18" max="100">
+            </div>
+
+            <div class="input-group">
+                <label for="retirementAge">גיל פרישה מתוכנן</label>
+                <input type="number" id="retirementAge" value="60" min="60" max="80">
+            </div>
+
+            <div class="input-group">
+                <label for="maritalStatus">מצב משפחתי בפרישה</label>
+                <select id="maritalStatus">
+                    <option value="נשוי">נשוי (חישוב מדרגות שאירים)</option>
+                    <option value="רווק">רווק (ללא שאירים)</option>
+                </select>
+            </div>
+
+            <div class="input-group">
+                <label for="currentAccumulation">צבירה נוכחית (₪)</label>
+                <input type="number" id="currentAccumulation" value="3000000" step="10000">
+            </div>
+
+            <div class="input-group">
+                <label for="monthlySalary">שכר חודשי מבוטח (₪)</label>
+                <input type="number" id="monthlySalary" value="10000" step="500">
+            </div>
+
+            <div class="input-group">
+                <label for="contributionRate">אחוז הפקדה חודשי כולל</label>
+                <input type="number" id="contributionRate" value="20.83" step="0.01">
+            </div>
+
+            <div class="input-group">
+                <label for="expectedReturn">תשואה שנתית צפויה (%)</label>
+                <input type="number" id="expectedReturn" value="6.0" step="0.1">
+            </div>
+
+            <div class="note-text">
+                * הסימולטור מבצע אינטרפולציה ליניארית אקטוריארית אוטומטית עבור שנתוני ביניים (כמו 1977) על בסיס הנתונים הרשמיים בגוגל שיטס שלך.
+            </div>
+
+            <button id="calcBtn" class="btn-calc" onclick="runSimulation()">חשב קצבה עתידית</button>
+        </div>
+    </div>
+
+    <div class="card" id="resultsCard">
+        <h2>ניתוח ויזואלי של מסלולי הפרישה</h2>
+        
+        <div class="toggle-container">
+            <button id="toggleFactor" class="toggle-btn active" onclick="changeChartMode('factor')">הצג מקדם המרה</button>
+            <button id="togglePension" class="toggle-btn" onclick="changeChartMode('pension')">הצג קצבה צפויה (₪)</button>
+        </div>
+
+        <div class="chart-container">
+            <canvas id="pensionChart"></canvas>
+        </div>
+    </div>
+
+    <div class="card" id="tableCard">
+        <h2>טבלת תוצאות מרכזת ומכוילת (לפי תקנון מנורה)</h2>
+        <div style="margin-bottom: 15px; font-weight: 600; color: #4a5568;">
+            הצבירה המשוערת בגיל הפרישה: <span id="futureAccumulationLabel" style="color: var(--primary-color);">₪0</span>
+        </div>
+        <div class="table-responsive">
+            <table id="resultsTable">
+                <thead>
+                    <tr>
+                        <th>אחוז קצבה לשאירים</th>
+                        <th>תקופת הבטחה (חודשים)</th>
+                        <th>מקדם המרה משוקלל</th>
+                        <th>קצבת ברוטו חודשית צפויה</th>
+                    </tr>
+                </thead>
+                <tbody id="resultsTableBody">
+                    </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<script>
+    // הכתובת המעודכנת והנכונה של ה-Web App של גוגל שיטס שלך!
+    const scriptUrl = "https://script.google.com/macros/s/AKfycbyHqPjwRE-pO4UXb6EHN_TpVoTbtMdWGPkLXyUs3QMEwQ4jKU9e5h6Bi_nUGvN8V-lNnw/exec";
+
+    let myChart = null;
+    let currentChartMode = 'factor';
+    let globalCalculatedData = [];
+
+    // הרצה אוטומטית בטעינה הראשונה
+    window.onload = function() {
+        runSimulation();
+    };
+
+    function runSimulation() {
+        const gender = document.getElementById('gender').value;
+        const birthYear = parseInt(document.getElementById('birthYear').value);
+        const currentAge = parseInt(document.getElementById('currentAge').value);
+        const retirementAge = parseInt(document.getElementById('retirementAge').value);
+        const maritalStatus = document.getElementById('maritalStatus').value;
+        const currentAccumulation = parseFloat(document.getElementById('currentAccumulation').value);
+        const monthlySalary = parseFloat(document.getElementById('monthlySalary').value);
+        const contributionRate = parseFloat(document.getElementById('contributionRate').value) / 100;
+        const expectedReturn = parseFloat(document.getElementById('expectedReturn').value) / 100;
+
+        if (retirementAge <= currentAge) {
+            alert("גיל הפרישה חייב להיות גבוה מהגיל הנוכחי.");
+            return;
+        }
+
+        const calcBtn = document.getElementById('calcBtn');
+        calcBtn.innerText = "מחשב ומבצע אינטרפולציה אקטוריארית...";
+        calcBtn.disabled = true;
+
+        // בניית הכתובת ושליחת הפרמטרים לשרת ה-Apps Script החכם
+        const queryUrl = `${scriptUrl}?gender=${encodeURIComponent(gender)}&birthYear=${birthYear}&retireAge=${retirementAge}&maritalStatus=${maritalStatus}`;
+
+        fetch(queryUrl)
+            .then(response => response.json())
+            .then(serverData => {
+                calcBtn.innerText = "חשב קצבה עתידית";
+                calcBtn.disabled = false;
+
+                if (!serverData || serverData.length === 0) {
+                    alert("לא נמצאו רשומות תואמות לגיל הפרישה שבחרת בתוך קובץ הגוגל שיטס שלך.");
+                    return;
+                }
+
+                // חישוב צבירת הון שנתית (ריבית דריבית + הפקדות חודשיות מרוכזות בשנה)
+                const yearsToRetire = retirementAge - currentAge;
+                const annualContribution = monthlySalary * contributionRate * 12;
+                let futureAccumulation = currentAccumulation;
+
+                for (let i = 0; i < yearsToRetire; i++) {
+                    futureAccumulation = (futureAccumulation + annualContribution) * (1 + expectedReturn);
+                }
+
+                document.getElementById('futureAccumulationLabel').innerText = new Intl.NumberFormat('he-IL', { style: 'currency', currency: 'ILS', maximumFractionDigits: 0 }).format(futureAccumulation);
+
+                // הגדרת מדרגות היעד
+                let targetSpouseRates = (maritalStatus === 'רווק') ? [0] : [30, 40, 50, 60, 70, 80, 90, 100];
+                let targetGuaranteedPeriods = [0, 60, 120, 180, 240];
+
+                globalCalculatedData = [];
+
+                // עיבוד וגזירת המקדמים באמצעות הנוסחה הרשמית של מנורה
+                targetGuaranteedPeriods.forEach(guaranteed => {
+                    
+                    const matchK0 = serverData.find(r => r.guaranteed === guaranteed && r.status === 'רווק');
+                    const matchK60 = serverData.find(r => r.guaranteed === guaranteed && r.status === 'נשוי');
+
+                    if (!matchK0) return; 
+
+                    const K0 = matchK0.factor;
+                    const K60 = matchK60 ? matchK60.factor : K0;
+
+                    targetSpouseRates.forEach(spouseRate => {
+                        let finalFactor = 0;
+
+                        if (maritalStatus === 'רווק') {
+                            finalFactor = K0;
+                        } else {
+                            // נוסחת מנורה הרשמית: K_new = K0 + (X / 60) * (K60 - K0)
+                            finalFactor = K0 + (spouseRate / 60) * (K60 - K0);
+                        }
+
+                        const monthlyPension = futureAccumulation / finalFactor;
+
+                        globalCalculatedData.push({
+                            spouseRate: spouseRate,
+                            guaranteed: guaranteed,
+                            factor: parseFloat(finalFactor.toFixed(2)),
+                            pension: Math.round(monthlyPension)
+                        });
+                    });
+                });
+
+                buildTable();
+                buildChart();
+            })
+            .catch(error => {
+                console.error(error);
+                calcBtn.innerText = "חשב קצבה עתידית";
+                calcBtn.disabled = false;
+                alert("שגיאה בקבלת הנתונים מגוגל. ודא שהקוד המעודכן נשמר ב-Apps Script תחת גרסה חדשה (New Version).");
+            });
+    }
+
+    function buildTable() {
+        const tbody = document.getElementById('resultsTableBody');
+        tbody.innerHTML = '';
+
+        globalCalculatedData.forEach(row => {
+            const tr = document.createElement('tr');
+            const labelSpouse = row.spouseRate === 0 ? "ללא שאירים (רווק)" : row.spouseRate + "% לשאיר/ה";
+            const labelGuaranteed = row.guaranteed === 0 ? "ללא הבטחה" : row.guaranteed + " חודשים (" + (row.guaranteed/12) + " שנים)";
+            const formattedPension = new Intl.NumberFormat('he-IL', { style: 'currency', currency: 'ILS', maximumFractionDigits: 0 }).format(row.pension);
+
+            tr.innerHTML = `
+                <td>${labelSpouse}</td>
+                <td>${labelGuaranteed}</td>
+                <td>${row.factor}</td>
+                <td style="font-weight: 600; color: #2d3748;">${formattedPension}</td>
+            `;
+            tbody.appendChild(tr);
+        });
+    }
+
+    function changeChartMode(mode) {
+        currentChartMode = mode;
+        document.getElementById('toggleFactor').classList.toggle('active', mode === 'factor');
+        document.getElementById('togglePension').classList.toggle('active', mode === 'pension');
+        if (globalCalculatedData.length > 0) {
+            buildChart();
+        }
+    }
+
+    function buildChart() {
+        const ctx = document.getElementById('pensionChart').getContext('2d');
+        const xLabelsUnique = [...new Set(globalCalculatedData.map(d => d.spouseRate))].sort((a,b) => a - b);
+        const xLabelsText = xLabelsUnique.map(val => val === 0 ? "ללא שאירים (0%)" : val + "% שאירים");
+        
+        const guaranteedPeriods = [0, 60, 120, 180, 240];
+        const colors = [
+            { border: '#2b5c8f', bg: 'rgba(43, 92, 143, 0.05)' }, 
+            { border: '#319795', bg: 'rgba(49, 151, 149, 0.05)' }, 
+            { border: '#4a7bb0', bg: 'rgba(74, 123, 176, 0.05)' }, 
+            { border: '#d69e2e', bg: 'rgba(214, 158, 46, 0.05)' }, 
+            { border: '#e28743', bg: 'rgba(226, 135, 67, 0.05)' }  
+        ];
+
+        const datasets = guaranteedPeriods.map((period, index) => {
+            const dataPoints = xLabelsUnique.map(rate => {
+                const match = globalCalculatedData.find(d => d.spouseRate === rate && d.guaranteed === period);
+                return match ? (currentChartMode === 'factor' ? match.factor : match.pension) : null;
+            });
+            
+            if (dataPoints.every(v => v === null)) return null;
+            
+            return {
+                label: period === 0 ? "ללא תקופת הבטחה" : "תקופת הבטחה: " + period + " חודשים (" + (period/12) + " שנים)",
+                data: dataPoints, 
+                borderColor: colors[index].border, 
+                backgroundColor: colors[index].bg, 
+                borderWidth: 2.5, 
+                tension: 0.1, 
+                fill: false, 
+                pointRadius: 4, 
+                pointHoverRadius: 6
+            };
+        }).filter(d => d !== null);
+
+        if (myChart) {
+            myChart.destroy();
+        }
+
+        myChart = new Chart(ctx, {
+            type: 'line',
+            data: { labels: xLabelsText, datasets: datasets },
+            options: {
+                responsive: true, 
+                maintainAspectRatio: false, 
+                rtl: true,
+                plugins: { legend: { position: 'top', labels: { font: { family: 'Assistant', size: 12 } } } },
+                scales: {
+                    x: { display: true, title: { display: true, text: 'אחוז הקצבה לשאירים (בן/בת זוג)', font: { family: 'Assistant', size: 13, weight: 'bold' } } },
+                    y: { display: true, title: { display: true, text: currentChartMode === 'factor' ? 'ערך מקדם ההמרה' : 'קצבה חודשית בש"ח', font: { family: 'Assistant', size: 13, weight: 'bold' } } }
+                }
+            }
+        });
+    }
+</script>
+
+</body>
+</html>
